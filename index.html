@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Refinance break-even calculator — how many months until the closing costs pay back</title>
+<meta name="description" content="Compare your current mortgage payment with a refinance: monthly saving, closing-cost break-even in months, interest over the new term, and what happens when you refinance into a longer term. Runs in your browser.">
+<link rel="canonical" href="https://newbizok-refi.onrender.com/">
+<style>
+  :root { color-scheme: light dark; --bg:#f5f7f5; --card:#fff; --ink:#18211b; --muted:#58655c; --line:#e0e6e1; --accent:#126b3f; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0e1411; --card:#151d18; --ink:#e5eae6; --muted:#9aa79e; --line:#26302a; --accent:#69cf9c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:820px; margin:0 auto; padding:48px 18px 72px; }
+  h1 { font-size:1.85rem; line-height:1.25; margin:0 0 8px; letter-spacing:-.01em; }
+  .lead { color:var(--muted); margin:0 0 26px; }
+  h2 { font-size:1.08rem; margin:32px 0 8px; }
+  h3 { font-size:.97rem; margin:18px 0 4px; }
+  p { margin:0 0 12px; }
+  a { color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin:0 0 24px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:14px; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:4px; }
+  input { width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:1rem; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:18px; border-top:1px solid var(--line); padding-top:16px; }
+  .panel h4 { margin:0 0 8px; font-size:.9rem; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px dashed var(--line); font-size:.95rem; }
+  .row span:last-child { font-variant-numeric:tabular-nums; font-weight:600; }
+  .verdict { margin-top:16px; padding:12px 14px; border-radius:10px; background:var(--bg); border:1px solid var(--line); font-size:.97rem; }
+  .verdict b { font-size:1.12rem; }
+  .note { font-size:.9rem; color:var(--muted); margin-top:12px; }
+  footer { margin-top:32px; color:var(--muted); font-size:.92rem; }
+  @media (max-width:560px) { .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Refinance break-even calculator — when do the closing costs pay for themselves?</h1>
+  <p class="lead">A lower rate is not a reason to refinance on its own. What decides it is how many months of the new payment it takes to recover the closing costs, and how long you actually plan to stay in the loan. This page puts both numbers next to your current note.</p>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="balance">Balance you would refinance ($)</label>
+        <input id="balance" type="number" inputmode="numeric" value="342000" min="1000" step="1000">
+      </div>
+      <div>
+        <label for="oldRate">Current rate (%)</label>
+        <input id="oldRate" type="number" inputmode="decimal" value="7.25" min="0" max="20" step="0.05">
+      </div>
+      <div>
+        <label for="oldYears">Years left on the current loan</label>
+        <input id="oldYears" type="number" inputmode="decimal" value="27" min="1" max="40" step="0.5">
+      </div>
+      <div>
+        <label for="newRate">New rate (%)</label>
+        <input id="newRate" type="number" inputmode="decimal" value="6.0" min="0" max="20" step="0.05">
+      </div>
+      <div>
+        <label for="newYears">New term (years)</label>
+        <input id="newYears" type="number" inputmode="decimal" value="30" min="1" max="40" step="1">
+      </div>
+      <div>
+        <label for="costs">Closing costs, fees and points ($)</label>
+        <input id="costs" type="number" inputmode="numeric" value="5400" min="0" step="100">
+      </div>
+    </div>
+
+    <div class="two">
+      <div class="panel">
+        <h4>Keep the current loan</h4>
+        <div class="row"><span>Monthly principal and interest</span><span id="oldPay">—</span></div>
+        <div class="row"><span>Interest still to be paid</span><span id="oldInterest">—</span></div>
+        <div class="row"><span>Payments remaining</span><span id="oldLeft">—</span></div>
+      </div>
+      <div class="panel">
+        <h4>Refinance</h4>
+        <div class="row"><span>Monthly principal and interest</span><span id="newPay">—</span></div>
+        <div class="row"><span>Interest over the new term</span><span id="newInterest">—</span></div>
+        <div class="row"><span>Total of the new payments</span><span id="newTotal">—</span></div>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict" aria-live="polite">—</div>
+    <p class="note">Figures cover principal and interest only. Escrow for taxes and insurance, PMI, and any cash taken out are left out because they move with the property or the loan amount, not with the rate.</p>
+  </div>
+
+  <h2>Reading the break-even</h2>
+  <p>Break-even is the closing cost divided by the monthly saving, and it is the only figure that matters if you might move, refinance again, or pay the loan off early. A refinance clearing $5,400 in costs to save $290 a month breaks even in 18.6 months. Stay three years and you keep about $5,000; sell in a year and the costs were simply a loss.</p>
+  <p>The monthly saving hides a second effect. When a loan with 27 years left is refinanced into a new 30-year term, the payment drops twice — once for the lower rate, once for the extra three years of payments. The interest figure over the full new term tells you whether that second effect is worth having. If the refinance does not reduce total interest, it is a cash-flow decision, not a savings decision, and it should be judged that way.</p>
+
+  <h3>What changes the answer</h3>
+  <p><b>Rolling costs into the loan.</b> Financing $5,400 instead of paying it removes the cash outlay but raises the balance and the payment, so the saving per month is smaller than the sign-up screen suggests.</p>
+  <p><b>Resetting the clock.</b> Keeping the old payoff date by choosing a shorter term, or by paying the difference back into principal, protects the interest comparison. Choosing 30 years from 27 is usually chosen for the lower payment, not for the total.</p>
+  <p><b>Rate thresholds.</b> A rule of thumb puts the practical minimum near half a percentage point, because below that the closing costs rarely clear before a move or another refinance. A half point on $342,000 is about $1,400 a year.</p>
+  <p><b>Cash-out.</b> Any amount taken out beyond the payoff is new borrowing at the new rate, and this page does not include it. Compare cash-out separately against the rate of whatever it replaces, such as a car loan or credit card balance.</p>
+
+  <h3>Run the same numbers elsewhere</h3>
+  <p>The <a href="https://tools.newbizok.com/en/refinance-calculator/">refinance calculator on Newbizok Tools</a> does the same comparison with a link back to the amortization table, and sits next to <a href="https://tools.newbizok.com/en/mortgage-payoff-calculator/">the payoff calculator</a>, <a href="https://tools.newbizok.com/en/pmi-removal-calculator/">the PMI removal calculator</a> and <a href="https://tools.newbizok.com/en/auto-loan-calculator/">the auto loan calculator</a>. All free, no account, and the numbers never leave the browser.</p>
+  <p>Related reading: <a href="https://newbizok-tools.vercel.app/">when mortgage insurance comes off</a>, <a href="https://eunopapa.github.io/">which calculator answers which question</a>, and <a href="https://newbizok-tools.netlify.app/">what an extra $200 a month does to a 30-year loan</a>. The arithmetic is open source in <a href="https://github.com/eunopapa/newbizok-calculators">newbizok-calculators</a>, the Korean household calculators live at <a href="https://tools.newbizok.com/">tools.newbizok.com</a>, and the Korean money guides at <a href="https://newbizok.com/">newbizok.com</a>.</p>
+
+  <footer>
+    <p>Newbizok Tools — free finance and household calculators, no signup. An estimate for comparison, not a lending offer; the loan estimate from a lender is the document that binds.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var ids = ["balance", "oldRate", "oldYears", "newRate", "newYears", "costs"];
+  var el = {};
+  ids.forEach(function (id) { el[id] = document.getElementById(id); });
+
+  function num(id, dflt) {
+    var v = parseFloat(el[id].value);
+    return isFinite(v) && v >= 0 ? v : dflt;
+  }
+  function money(n) {
+    if (!isFinite(n)) return "—";
+    return "$" + Math.round(n).toLocaleString("en-US");
+  }
+  function payment(principal, annualRate, months) {
+    var r = annualRate / 100 / 12;
+    if (months <= 0) return 0;
+    if (r === 0) return principal / months;
+    return principal * r / (1 - Math.pow(1 + r, -months));
+  }
+  function compute() {
+    var bal = num("balance", 0);
+    var oldRate = num("oldRate", 0);
+    var oldYears = Math.max(1, num("oldYears", 1));
+    var newRate = num("newRate", 0);
+    var newYears = Math.max(1, num("newYears", 1));
+    var costs = num("costs", 0);
+
+    var oldMonths = Math.round(oldYears * 12);
+    var newMonths = Math.round(newYears * 12);
+
+    var oldPay = payment(bal, oldRate, oldMonths);
+    var newPay = payment(bal, newRate, newMonths);
+    var oldInterest = oldPay * oldMonths - bal;
+    var newInterest = newPay * newMonths - bal;
+    var save = oldPay - newPay;
+
+    document.getElementById("oldPay").textContent = money(oldPay);
+    document.getElementById("oldInterest").textContent = money(oldInterest);
+    document.getElementById("oldLeft").textContent = oldMonths + " months";
+    document.getElementById("newPay").textContent = money(newPay);
+    document.getElementById("newInterest").textContent = money(newInterest);
+    document.getElementById("newTotal").textContent = money(newPay * newMonths);
+
+    var out = document.getElementById("verdict");
+    if (save <= 0) {
+      out.innerHTML = "<b>No monthly saving.</b> At this rate and term the new payment is not lower, so the closing costs never recover. Shortening the term or lowering the rate is what changes this.";
+      return;
+    }
+    var months = costs / save;
+    var breakevenText = months < 1 ? "under a month" : (Math.ceil(months * 10) / 10) + " months";
+    var interestDiff = newInterest - oldInterest;
+    var interestLine = interestDiff <= 0
+      ? "Over the full terms the refinance also saves " + money(-interestDiff) + " of interest."
+      : "Over the full terms the refinance costs " + money(interestDiff) + " more interest, because the new term is longer.";
+    out.innerHTML = "<b>Break-even: " + breakevenText + "</b> at " + money(save) + " a month against " + money(costs) + " in costs.<br>" + interestLine;
+  }
+
+  ids.forEach(function (id) {
+    el[id].addEventListener("input", compute);
+    el[id].addEventListener("change", compute);
+  });
+  compute();
+})();
+</script>
+</body>
+</html>
